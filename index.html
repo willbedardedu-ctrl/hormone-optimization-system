@@ -316,24 +316,21 @@
             <!-- Step 5: Contact Info -->
             <div class="step" data-step="4">
                 <div class="step-eyebrow">Question 5 of 5</div>
-                <h2>Almost done. Where should we send your results?</h2>
+                <h2>Last step. How can I reach you to lock in your call?</h2>
 
-                <label class="field-label" for="fullName">Full name</label>
-                <input type="text" id="fullName" data-field="name" placeholder="Your full name">
-                <div class="error-msg" data-error="name">Please enter your name.</div>
+                <label class="field-label" for="firstName">First name</label>
+                <input type="text" id="firstName" data-field="firstName" placeholder="First name">
+                <div class="error-msg" data-error="firstName">Please enter your first name.</div>
 
-                <label class="field-label" for="email">Email</label>
-                <input type="email" id="email" data-field="email" placeholder="you@example.com">
-                <div class="error-msg" data-error="email">Please enter a valid email.</div>
+                <label class="field-label" for="lastName">Last name</label>
+                <input type="text" id="lastName" data-field="lastName" placeholder="Last name">
+                <div class="error-msg" data-error="lastName">Please enter your last name.</div>
 
                 <label class="field-label" for="phone">Phone</label>
                 <input type="tel" id="phone" data-field="phone" placeholder="(555) 123-4567">
                 <div class="error-msg" data-error="phone">Please enter your phone number.</div>
 
-                <label class="field-label" for="instagram">Instagram handle (optional)</label>
-                <input type="text" id="instagram" data-field="instagram" placeholder="@yourhandle">
-
-                <p class="consent-note">By submitting, you agree to receive texts and emails about your application. Reply STOP to opt out.</p>
+                <p class="consent-note">By submitting, you agree to receive a text about your application. Reply STOP to opt out.</p>
 
                 <div class="nav-row">
                     <button type="button" class="btn btn--ghost" data-back>&larr; Back</button>
@@ -562,17 +559,13 @@
         });
     });
 
-    function isValidEmail(v) {
-        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
-    }
-
     form.addEventListener('submit', (e) => {
         e.preventDefault();
 
         let valid = true;
         const checks = [
-            ['name', v => v && v.trim().length > 0],
-            ['email', v => isValidEmail(v || '')],
+            ['firstName', v => v && v.trim().length > 0],
+            ['lastName', v => v && v.trim().length > 0],
             ['phone', v => v && v.trim().length >= 7]
         ];
 
@@ -587,6 +580,10 @@
         });
 
         if (!valid) return;
+
+        // Combine first + last into a single "name" so the Google Sheet (Name
+        // column) and the email/SMS notifier keep working unchanged.
+        answers.name = ((answers.firstName || '') + ' ' + (answers.lastName || '')).trim();
 
         // Local backup copy, in case the network request below fails.
         try {
@@ -619,14 +616,14 @@
         summaryBox.innerHTML = `
             <div><strong>Goal:</strong> ${escapeHtml(answers.goal || '-')}</div>
             <div><strong>Age:</strong> ${escapeHtml(answers.age || '-')}</div>
-            <div><strong>Contact:</strong> ${escapeHtml(answers.name || '-')} &middot; ${escapeHtml(answers.email || '-')} &middot; ${escapeHtml(answers.phone || '-')}</div>
+            <div><strong>Contact:</strong> ${escapeHtml(answers.name || '-')} &middot; ${escapeHtml(answers.phone || '-')}</div>
         `;
         document.getElementById('thankyou').style.display = 'block';
 
         // Show the booking calendar right on the confirmation screen so they
         // can book a call immediately. Styled to match the dark brand, and
-        // prefilled with the name/email they just entered so they don't retype
-        // it. (The Twilio text with the same link still goes out separately via
+        // prefilled with the name they just entered so they don't retype it.
+        // (The Twilio text with the same link still goes out separately via
         // /api/notify, so they get it both ways.)
         if (window.Calendly && typeof Calendly.initInlineWidget === 'function') {
             Calendly.initInlineWidget({
@@ -634,7 +631,8 @@
                 parentElement: document.getElementById('calendly-embed'),
                 prefill: {
                     name: answers.name || '',
-                    email: answers.email || ''
+                    firstName: answers.firstName || '',
+                    lastName: answers.lastName || ''
                 }
             });
         }
